@@ -1,0 +1,16 @@
+Database health error: Error: connect ETIMEDOUT
+    at C:\Kommune_69_API\incident-system\backend\server.js:38:16
+    at Layer.handle [as handle_request] (C:\Kommune_69_API\incident-system\backend\node_modules\express\lib\router\layer.js:95:5)
+    at next (C:\Kommune_69_API\incident-system\backend\node_modules\express\lib\router\route.js:149:13)
+    at Route.dispatch (C:\Kommune_69_API\incident-system\backend\node_modules\express\lib\router\route.js:119:3)
+    at Layer.handle [as handle_request] (C:\Kommune_69_API\incident-system\backend\node_modules\express\lib\router\layer.js:95:5)
+    at C:\Kommune_69_API\incident-system\backend\node_modules\express\lib\router\index.js:284:15
+    at Function.process_params (C:\Kommune_69_API\incident-system\backend\node_modules\express\lib\router\index.js:346:12)
+    at next (C:\Kommune_69_API\incident-system\backend\node_modules\express\lib\router\index.js:280:10)
+    at jsonParser (C:\Kommune_69_API\incident-system\backend\node_modules\body-parser\lib\types\json.js:113:7)
+    at Layer.handle [as handle_request] (C:\Kommune_69_API\incident-system\backend\node_modules\express\lib\router\layer.js:95:5) {
+  errorno: 'ETIMEDOUT',
+  code: 'ETIMEDOUT',
+  syscall: 'connect',
+  fatal: true
+}
