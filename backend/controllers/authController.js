@@ -24,7 +24,9 @@ async function register(req, res) {
     const userRole = role_id || 3;
 
     const [result] = await pool.execute(
-      "INSERT INTO users (full_name, email, password, role_id, active) VALUES (?, ?, ?, ?, 1)",
+      `INSERT INTO users
+       (full_name, email, password, role_id, active, must_change_password)
+       VALUES (?, ?, ?, ?, 1, 1)`,
       [full_name, email, hashedPassword, userRole]
     );
 
@@ -48,7 +50,7 @@ async function login(req, res) {
     }
 
     const [users] = await pool.execute(
-      `SELECT user_id, full_name, email, password, role_id, active
+      `SELECT user_id, full_name, email, password, role_id, active, must_change_password
        FROM users
        WHERE LOWER(TRIM(email)) = ?`,
       [email]
@@ -95,7 +97,8 @@ async function login(req, res) {
         user_id: user.user_id,
         full_name: user.full_name,
         email: user.email,
-        role_id: user.role_id
+        role_id: user.role_id,
+        must_change_password: Number(user.must_change_password) === 1
       }
     });
   } catch (error) {
@@ -111,4 +114,45 @@ async function login(req, res) {
   }
 }
 
-module.exports = { register, login };
+async function changePassword(req, res) {
+  try {
+    const { current_password, new_password } = req.body;
+
+    if (!current_password || !new_password) {
+      return res.status(400).json({ message: "current_password og new_password er paakrevd" });
+    }
+
+    if (new_password.length < 8) {
+      return res.status(400).json({ message: "Nytt passord maa ha minst 8 tegn" });
+    }
+
+    const [users] = await pool.execute(
+      "SELECT user_id, password FROM users WHERE user_id = ? AND active = 1",
+      [req.user.user_id]
+    );
+
+    if (users.length === 0) {
+      return res.status(404).json({ message: "Bruker ikke funnet" });
+    }
+
+    const passwordMatches = await bcrypt.compare(current_password, users[0].password);
+
+    if (!passwordMatches) {
+      return res.status(401).json({ message: "Naaerende passord er feil" });
+    }
+
+    const hashedPassword = await bcrypt.hash(new_password, 10);
+
+    await pool.execute(
+      "UPDATE users SET password = ?, must_change_password = 0 WHERE user_id = ?",
+      [hashedPassword, req.user.user_id]
+    );
+
+    return res.json({ message: "Passord oppdatert" });
+  } catch (error) {
+    console.error("Change password error:", error);
+    return res.status(500).json({ message: "Kunne ikke endre passord" });
+  }
+}
+
+module.exports = { register, login, changePassword };

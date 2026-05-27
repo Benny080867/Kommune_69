@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { createIncident } from "../services/api.js";
+import { createIncident, getAssignees, getCurrentUser } from "../services/api.js";
 
 const categories = [
   { id: 1, name: "Nettverk" },
@@ -16,8 +16,29 @@ function CreateIncident() {
   const [description, setDescription] = useState("");
   const [categoryId, setCategoryId] = useState("1");
   const [criticality, setCriticality] = useState("3");
+  const [assignedTo, setAssignedTo] = useState("");
+  const [assignees, setAssignees] = useState([]);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const user = getCurrentUser();
+  const canCreateIncident = [2, 3].includes(Number(user?.role_id));
+
+  useEffect(() => {
+    async function loadAssignees() {
+      if (!canCreateIncident) {
+        return;
+      }
+
+      try {
+        const data = await getAssignees();
+        setAssignees(data);
+      } catch (err) {
+        setError(err.message);
+      }
+    }
+
+    loadAssignees();
+  }, [canCreateIncident]);
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -29,7 +50,8 @@ function CreateIncident() {
         title,
         description,
         category_id: Number(categoryId),
-        criticality: Number(criticality)
+        criticality: Number(criticality),
+        assigned_to: assignedTo ? Number(assignedTo) : null
       });
 
       navigate("/");
@@ -43,6 +65,10 @@ function CreateIncident() {
   return (
     <section className="page-card narrow">
       <h1>Opprett hendelse</h1>
+      {!canCreateIncident && (
+        <p className="error">Du har ikke tilgang til å opprette hendelser.</p>
+      )}
+      {canCreateIncident && (
       <form onSubmit={handleSubmit}>
         <label htmlFor="title">Tittel</label>
         <input
@@ -87,12 +113,27 @@ function CreateIncident() {
           <option value="5">5 - Svært kritisk</option>
         </select>
 
+        <label htmlFor="assignedTo">Ansvarlig person</label>
+        <select
+          id="assignedTo"
+          value={assignedTo}
+          onChange={(event) => setAssignedTo(event.target.value)}
+        >
+          <option value="">Ikke tildelt</option>
+          {assignees.map((assignee) => (
+            <option key={assignee.user_id} value={assignee.user_id}>
+              {assignee.full_name} ({assignee.role_name})
+            </option>
+          ))}
+        </select>
+
         {error && <p className="error">{error}</p>}
 
         <button type="submit" disabled={loading}>
           {loading ? "Lagrer..." : "Opprett"}
         </button>
       </form>
+      )}
     </section>
   );
 }

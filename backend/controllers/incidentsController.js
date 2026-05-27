@@ -69,6 +69,40 @@ async function getIncidentById(req, res) {
   }
 }
 
+async function getIncidentStats(req, res) {
+  try {
+    const [[totalResult]] = await pool.execute(
+      "SELECT COUNT(*) AS total FROM incidents"
+    );
+    const [[criticalResult]] = await pool.execute(
+      "SELECT COUNT(*) AS critical FROM incidents WHERE criticality >= ?",
+      [3]
+    );
+    const [statusCounts] = await pool.execute(
+      `SELECT status, COUNT(*) AS count
+       FROM incidents
+       GROUP BY status
+       ORDER BY status`
+    );
+    const [criticalityCounts] = await pool.execute(
+      `SELECT criticality, COUNT(*) AS count
+       FROM incidents
+       GROUP BY criticality
+       ORDER BY criticality DESC`
+    );
+
+    return res.json({
+      total: totalResult.total,
+      critical: criticalResult.critical,
+      by_status: statusCounts,
+      by_criticality: criticalityCounts
+    });
+  } catch (error) {
+    console.error("Get incident stats error:", error);
+    return res.status(500).json({ message: "Kunne ikke hente statistikk" });
+  }
+}
+
 async function createIncident(req, res) {
   try {
     const { title, description, category_id, criticality, assigned_to } = req.body;
@@ -138,10 +172,57 @@ async function updateIncidentStatus(req, res) {
   }
 }
 
+async function updateIncidentAssignee(req, res) {
+  try {
+    const { assigned_to } = req.body;
+    const assigneeId = assigned_to ? Number(assigned_to) : null;
+
+    if (assigned_to && Number.isNaN(assigneeId)) {
+      return res.status(400).json({ message: "Ugyldig ansvarlig bruker" });
+    }
+
+    if (assigneeId) {
+      const [users] = await pool.execute(
+        "SELECT user_id FROM users WHERE user_id = ? AND active = 1",
+        [assigneeId]
+      );
+
+      if (users.length === 0) {
+        return res.status(404).json({ message: "Ansvarlig bruker finnes ikke" });
+      }
+    }
+
+    const [result] = await pool.execute(
+      "UPDATE incidents SET assigned_to = ? WHERE incident_id = ?",
+      [assigneeId, req.params.id]
+    );
+
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ message: "Hendelse ikke funnet" });
+    }
+
+    const logText = assigneeId
+      ? `Ansvarlig endret til bruker ${assigneeId}`
+      : "Ansvarlig fjernet";
+
+    await pool.execute(
+      "INSERT INTO action_logs (incident_id, user_id, action_text) VALUES (?, ?, ?)",
+      [req.params.id, req.user.user_id, logText]
+    );
+
+    return res.json({ message: "Ansvarlig oppdatert" });
+  } catch (error) {
+    console.error("Update assignee error:", error);
+    return res.status(500).json({ message: "Kunne ikke oppdatere ansvarlig" });
+  }
+}
+
 module.exports = {
   getIncidents,
   getCriticalIncidents,
   getIncidentById,
+  getIncidentStats,
   createIncident,
-  updateIncidentStatus
+  updateIncidentStatus,
+  updateIncidentAssignee
 };

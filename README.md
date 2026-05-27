@@ -180,6 +180,32 @@ curl http://10.0.30.10:3000/api/logs/1 \
   -H "Authorization: Bearer $TOKEN"
 ```
 
+Hent statistikk som administrasjon:
+
+```bash
+curl http://10.0.30.10:3000/api/incidents/stats \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+## Roller
+
+Systemet bruker enkel rollebasert tilgang med `role_id`:
+
+- `1` Administrasjon: kan se hendelser, brukere, logger og rapport/statistikk.
+- `2` IT-avdeling: kan se hendelser, oppdatere status/ansvarlig, se/legge til logger og opprette brukere.
+- `3` Driftspersonell: kan registrere hendelser, oppdatere status/ansvarlig og legge til tiltak.
+
+Hvis databasen allerede finnes fra før, legg til feltet for passordbytte:
+
+```sql
+USE incident_management;
+
+ALTER TABLE users
+ADD COLUMN must_change_password BOOLEAN NOT NULL DEFAULT FALSE;
+```
+
+Brukere som opprettes av IT får `must_change_password = 1`, slik at de blir sendt til passordbytte etter innlogging.
+
 ## Sikkerhet
 
 Prosjektet implementerer:

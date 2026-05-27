@@ -16,6 +16,7 @@ CREATE TABLE IF NOT EXISTS users (
   password VARCHAR(255) NOT NULL,
   role_id INT NOT NULL,
   active BOOLEAN NOT NULL DEFAULT TRUE,
+  must_change_password BOOLEAN NOT NULL DEFAULT FALSE,
   FOREIGN KEY (role_id) REFERENCES roles(role_id)
 );
 
@@ -52,9 +53,13 @@ CREATE TABLE IF NOT EXISTS action_logs (
 );
 
 INSERT IGNORE INTO roles (role_id, role_name) VALUES
-  (1, 'Administrator'),
+  (1, 'Administrasjon'),
   (2, 'IT-avdeling'),
-  (3, 'Ansatt');
+  (3, 'Driftspersonell');
+
+UPDATE roles SET role_name = 'Administrasjon' WHERE role_id = 1;
+UPDATE roles SET role_name = 'IT-avdeling' WHERE role_id = 2;
+UPDATE roles SET role_name = 'Driftspersonell' WHERE role_id = 3;
 
 INSERT IGNORE INTO categories (category_id, category_name) VALUES
   (1, 'Nettverk'),
@@ -62,6 +67,12 @@ INSERT IGNORE INTO categories (category_id, category_name) VALUES
   (3, 'Sikkerhet'),
   (4, 'Programvare'),
   (5, 'Annet');
+
+UPDATE categories SET category_name = 'Nettverk' WHERE category_id = 1;
+UPDATE categories SET category_name = 'Server' WHERE category_id = 2;
+UPDATE categories SET category_name = 'Sikkerhet' WHERE category_id = 3;
+UPDATE categories SET category_name = 'Programvare' WHERE category_id = 4;
+UPDATE categories SET category_name = 'Annet' WHERE category_id = 5;
 
 CREATE USER IF NOT EXISTS 'api_user'@'10.0.30.10' IDENTIFIED BY 'StrongPassword123';
 GRANT SELECT, INSERT, UPDATE ON incident_management.* TO 'api_user'@'10.0.30.10';

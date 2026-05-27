@@ -18,7 +18,7 @@ function Login() {
       const data = await login(email, password);
       localStorage.setItem("token", data.token);
       localStorage.setItem("user", JSON.stringify(data.user));
-      navigate("/");
+      navigate(data.user.must_change_password ? "/change-password" : "/");
     } catch (err) {
       setError(err.message);
     } finally {

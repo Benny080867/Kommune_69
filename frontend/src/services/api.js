@@ -4,6 +4,11 @@ export function getToken() {
   return localStorage.getItem("token");
 }
 
+export function getCurrentUser() {
+  const user = localStorage.getItem("user");
+  return user ? JSON.parse(user) : null;
+}
+
 export function isLoggedIn() {
   return Boolean(getToken());
 }
@@ -45,8 +50,26 @@ export function login(email, password) {
   });
 }
 
+export function changePassword(currentPassword, newPassword) {
+  return request("/auth/change-password", {
+    method: "POST",
+    body: JSON.stringify({
+      current_password: currentPassword,
+      new_password: newPassword
+    })
+  });
+}
+
 export function getCriticalIncidents() {
   return request("/incidents/critical");
+}
+
+export function getIncidents() {
+  return request("/incidents");
+}
+
+export function getIncidentStats() {
+  return request("/incidents/stats");
 }
 
 export function createIncident(incident) {
@@ -54,4 +77,47 @@ export function createIncident(incident) {
     method: "POST",
     body: JSON.stringify(incident)
   });
+}
+
+export function updateIncidentStatus(incidentId, status) {
+  return request(`/incidents/${incidentId}/status`, {
+    method: "PUT",
+    body: JSON.stringify({ status })
+  });
+}
+
+export function updateIncidentAssignee(incidentId, assignedTo) {
+  return request(`/incidents/${incidentId}/assign`, {
+    method: "PUT",
+    body: JSON.stringify({ assigned_to: assignedTo || null })
+  });
+}
+
+export function createLog(incidentId, actionText) {
+  return request("/logs", {
+    method: "POST",
+    body: JSON.stringify({
+      incident_id: incidentId,
+      action_text: actionText
+    })
+  });
+}
+
+export function getLogs(incidentId) {
+  return request(`/logs/${incidentId}`);
+}
+
+export function getUsers() {
+  return request("/users");
+}
+
+export function createUser(user) {
+  return request("/users", {
+    method: "POST",
+    body: JSON.stringify(user)
+  });
+}
+
+export function getAssignees() {
+  return request("/users/assignees");
 }
